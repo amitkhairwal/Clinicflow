@@ -6,7 +6,8 @@ from cryptography.fernet import Fernet
 
 # Settings are read when the app is imported, so these have to be set first.
 _db = os.path.join(tempfile.mkdtemp(), "test.db")
-os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{_db}"
+# TEST_DATABASE_URL points the same tests at Postgres. Without it they use a throwaway SQLite file.
+os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL", f"sqlite+aiosqlite:///{_db}")
 os.environ["JWT_SECRET"] = "test-secret-with-enough-length-for-hs256"
 os.environ["FIELD_KEY"] = Fernet.generate_key().decode()
 
@@ -56,6 +57,8 @@ async def client(fhir: FakeFhir) -> AsyncIterator[httpx.AsyncClient]:
         transport=httpx.ASGITransport(app=app), base_url="http://test"
     ) as c:
         yield c
+    # Each test runs in its own event loop, and a pooled asyncpg connection cannot cross loops.
+    await engine.dispose()
 
 
 async def sign_in(client: httpx.AsyncClient, email: str) -> dict[str, str]:

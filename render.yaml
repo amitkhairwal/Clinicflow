@@ -37,4 +37,4 @@ services:
       # The browser calls /api/... on this site, and Render passes it on to the API.
       - type: rewrite
         source: /api/*
-        destination: https://clinicflow-api.onrender.com/*
+        destination: https://clinicflow-api-7aw1.onrender.com/*

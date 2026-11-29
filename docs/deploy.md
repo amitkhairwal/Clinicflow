@@ -22,9 +22,11 @@ may need a fix.
    - `FIELD_KEY`: the key from step 2.
    - `DEMO_PASSWORD`: the password for the three demo users. Pick something you are fine sharing
      with an interviewer, and different from the local default.
-4. When the build finishes, open the API service and copy its address. If it is not exactly
-   `https://clinicflow-api.onrender.com` (the name may already be taken), change `destination` under
-   `routes` in `render.yaml` to the real address and push. Render redeploys the static site.
+4. When the build finishes, open the API service and copy its address. Render often adds a suffix
+   to the name (for example `clinicflow-api-7aw1`), because the plain name belongs to someone else.
+   Put the real address in `destination` under `routes` in `render.yaml` and push. Do not skip
+   this: until it is done, `/api/*` is forwarded to a stranger's server. Render redeploys the
+   static site after the push.
 5. Open the static site's address. Sign in as `desk@clinic.test`, `doctor@clinic.test` or
    `admin@clinic.test` with the demo password.
 

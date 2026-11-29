@@ -1,0 +1,60 @@
+:root {
+  --bg: #f6f7f9;
+  --card: #fff;
+  --text: #1c2430;
+  --muted: #667085;
+  --line: #dfe3ea;
+  --accent: #1f6feb;
+  --danger: #b42318;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #11151b;
+    --card: #1a2029;
+    --text: #e6eaf0;
+    --muted: #98a2b3;
+    --line: #2b3441;
+    --accent: #5b9bff;
+    --danger: #f97066;
+  }
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
+main { max-width: 860px; margin: 0 auto; padding: 16px; }
+
+.bar { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--card); border-bottom: 1px solid var(--line); }
+.bar nav { display: flex; gap: 8px; flex: 1; }
+.who { color: var(--muted); text-transform: capitalize; }
+
+button { font: inherit; padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--text); cursor: pointer; }
+button[type="submit"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+button:disabled { opacity: 0.6; cursor: default; }
+button.link { border: 0; background: none; color: var(--accent); padding: 0; }
+
+input, select, textarea { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); width: 100%; }
+textarea { min-height: 90px; }
+label { display: block; margin: 10px 0; color: var(--muted); font-size: 13px; }
+label.inline { display: flex; gap: 8px; align-items: center; }
+label.inline input { width: auto; }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin: 16px 0; }
+.login { max-width: 360px; margin: 12vh auto; }
+.row { display: flex; gap: 8px; margin-bottom: 12px; }
+.hint { color: var(--muted); }
+.error { color: var(--danger); }
+
+table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 500; font-size: 13px; }
+tr.flag td { color: var(--danger); }
+dl { display: grid; grid-template-columns: 90px 1fr; gap: 4px 12px; }
+dt { color: var(--muted); }
+dd { margin: 0; }
+
+@media (max-width: 560px) {
+  .bar { flex-wrap: wrap; }
+  .row { flex-direction: column; }
+}

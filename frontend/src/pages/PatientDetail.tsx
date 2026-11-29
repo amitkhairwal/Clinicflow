@@ -79,8 +79,13 @@ export default function PatientDetail({ id, role, onBack }: { id: string; role: 
             <dd>{patient.birth_date}</dd>
             <dt>Gender</dt>
             <dd>{patient.gender}</dd>
-            <dt>Phone</dt>
-            <dd>{patient.phone ?? "none on file"}</dd>
+            {/* The API only sends a phone number to the front desk, so only show the row there. */}
+            {role === "front_desk" && (
+              <>
+                <dt>Phone</dt>
+                <dd>{patient.phone ?? "none on file"}</dd>
+              </>
+            )}
             <dt>MRN</dt>
             <dd>{patient.mrn}</dd>
           </dl>

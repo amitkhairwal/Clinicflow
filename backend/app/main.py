@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 import httpx
 from fastapi import FastAPI
 
+from app import logsafe
 from app.db import create_tables
 from app.routers import appointments, audit_log, auth, hl7, notes, patients, smart
 
@@ -15,6 +16,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.http = http
         yield
 
+
+logsafe.install()
 
 app = FastAPI(
     title="ClinicFlow",

@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     jwt_secret: str
     field_key: str  # Fernet key used for sensitive columns
 
-    token_minutes: int = 60
+    token_minutes: int = 30
     fhir_base: str = "https://hapi.fhir.org/baseR4"
     # Marks the patients this app created, so we can find them again on a shared server.
     mrn_system: str = "https://clinicflow.example/mrn"

@@ -61,7 +61,9 @@ async def get_patient(
         if e.status_code == 404:
             await audit.record(session, request, user, "read", "patient", patient_id, "not_found")
         raise
-    contact = await session.get(PatientContact, patient_id)
-    patient.phone = contact.phone if contact else None
+    # Minimum necessary: only the front desk has a reason to see a phone number.
+    if user.role == "front_desk":
+        contact = await session.get(PatientContact, patient_id)
+        patient.phone = contact.phone if contact else None
     await audit.record(session, request, user, "read", "patient", patient_id)
     return patient

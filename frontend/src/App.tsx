@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { loadSession, loadSmartSession, saveSession, saveSmartSession, type Session } from "./api";
 import Audit from "./pages/Audit";
+import { useIdleLogout } from "./useIdleLogout";
 import Login from "./pages/Login";
 import PatientDetail from "./pages/PatientDetail";
 import SmartChart from "./pages/SmartChart";
@@ -23,6 +24,8 @@ function takeSmartId(): string | null {
   return loadSmartSession();
 }
 
+export const IDLE_MINUTES = 15;
+
 export default function App() {
   const [smartId, setSmartId] = useState<string | null>(takeSmartId);
   const [notice, setNotice] = useState("");
@@ -39,6 +42,15 @@ export default function App() {
     saveSession(null);
     setSession(null);
   }
+
+  const signOutIdle = useCallback(() => {
+    saveSession(null);
+    saveSmartSession(null);
+    setSession(null);
+    setSmartId(null);
+    setNotice(`Signed out after ${IDLE_MINUTES} minutes without activity.`);
+  }, []);
+  useIdleLogout(IDLE_MINUTES, session !== null || smartId !== null, signOutIdle);
 
   if (smartId && !session) {
     return (

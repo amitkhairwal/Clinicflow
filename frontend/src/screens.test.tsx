@@ -110,3 +110,44 @@ test("an expired SMART session returns to the login page with a message", async 
   expect(await screen.findByText(/Launch again/)).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
 });
+
+describe("signing out when idle", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  test("a signed-in user is signed out after 15 quiet minutes, and activity restarts the clock", async () => {
+    saveSession({ token: "t", role: "front_desk" });
+    serve();
+    render(<App />);
+    expect(screen.getByRole("heading", { name: "Patients" })).toBeInTheDocument();
+
+    await vi.advanceTimersByTimeAsync(14 * 60_000);
+    window.dispatchEvent(new Event("keydown")); // still there, so the 15 minutes start again
+    await vi.advanceTimersByTimeAsync(14 * 60_000);
+    expect(screen.getByRole("heading", { name: "Patients" })).toBeInTheDocument();
+
+    await vi.advanceTimersByTimeAsync(2 * 60_000);
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
+    expect(screen.getByText(/15 minutes without activity/)).toBeInTheDocument();
+    expect(sessionStorage.getItem("clinicflow.session")).toBeNull();
+  });
+
+  test("nobody is signed out while nobody is signed in", async () => {
+    serve();
+    render(<App />);
+    await vi.advanceTimersByTimeAsync(20 * 60_000);
+    expect(screen.queryByText(/without activity/)).not.toBeInTheDocument();
+  });
+});
+
+test("a clinician's patient page has no phone row", async () => {
+  open("clinician");
+  await screen.findByRole("heading", { name: "Asha Verma" });
+  expect(screen.queryByText("Phone")).not.toBeInTheDocument();
+});
+
+test("the front desk's patient page does", async () => {
+  open("front_desk");
+  await screen.findByRole("heading", { name: "Asha Verma" });
+  expect(screen.getByText("Phone")).toBeInTheDocument();
+});

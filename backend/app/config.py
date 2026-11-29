@@ -19,6 +19,10 @@ class Settings(BaseSettings):
     # Without a list the app would fetch whatever address a launch link names.
     smart_issuers: str = "https://launch.smarthealthit.org/v/r4/fhir"
     smart_client_id: str = "clinicflow"
+    # The public SMART sandbox wants a launch-options string even when the user starts from
+    # ClinicFlow. "e30" is {} in base64, meaning no preset options. Set this to empty for a server
+    # that does not use one.
+    smart_standalone_launch: str = "e30"
     # Where the EHR sends the browser back after sign-in. It must be a public address of this API.
     smart_redirect_uri: str = "http://localhost:8000/smart/callback"
     # Where the browser goes once the SMART sign-in is done.

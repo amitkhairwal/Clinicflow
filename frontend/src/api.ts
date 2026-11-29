@@ -42,6 +42,13 @@ export interface Session {
   role: Role;
 }
 
+export interface SmartChart {
+  server: string;
+  scope: string;
+  patient: { given: string; family: string; birth_date: string | null; gender: string | null };
+  appointments: Appointment[];
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -67,6 +74,22 @@ export function saveSession(session: Session | null): void {
   else sessionStorage.removeItem(KEY);
 }
 
+// The SMART session id is not a ClinicFlow login. It only opens the one chart the EHR launched.
+const SMART_KEY = "clinicflow.smart";
+
+export function loadSmartSession(): string | null {
+  try {
+    return sessionStorage.getItem(SMART_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function saveSmartSession(id: string | null): void {
+  if (id) sessionStorage.setItem(SMART_KEY, id);
+  else sessionStorage.removeItem(SMART_KEY);
+}
+
 // FastAPI sends {detail: "text"} for most errors and {detail: [...]} for validation errors.
 function messageFrom(body: unknown, fallback: string): string {
   const detail = (body as { detail?: unknown } | null)?.detail;
@@ -79,7 +102,9 @@ function messageFrom(body: unknown, fallback: string): string {
 
 export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = loadSession()?.token;
+  const smart = loadSmartSession();
   const headers = new Headers(init.headers);
+  if (smart && path.startsWith("/smart/")) headers.set("X-Smart-Session", smart);
   if (init.body) headers.set("Content-Type", "application/json");
   if (token) headers.set("Authorization", `Bearer ${token}`);
 
@@ -108,5 +133,7 @@ export const api = {
     request<Appointment>("/appointments", post(data)),
   notes: (patientId: string) => request<Note[]>(`/patients/${patientId}/notes`),
   addNote: (patientId: string, body: string) => request<Note>(`/patients/${patientId}/notes`, post({ body })),
+  smartChart: () => request<SmartChart>("/smart/session"),
+  smartSignOut: () => request<null>("/smart/session", { method: "DELETE" }),
   audit: (outcome?: string) => request<AuditEntry[]>(`/audit${outcome ? `?outcome=${outcome}` : ""}`),
 };

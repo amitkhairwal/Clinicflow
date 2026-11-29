@@ -58,3 +58,6 @@ dd { margin: 0; }
   .bar { flex-wrap: wrap; }
   .row { flex-direction: column; }
 }
+
+a.button { display: inline-block; padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px; color: var(--text); text-decoration: none; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 16px 0; }

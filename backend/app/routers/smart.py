@@ -92,8 +92,8 @@ async def launch(
         "code_challenge": pkce_challenge(verifier),
         "code_challenge_method": "S256",
     }
-    if launch:
-        params["launch"] = launch
+    if launch or settings.smart_standalone_launch:
+        params["launch"] = launch or settings.smart_standalone_launch
     return RedirectResponse(f"{authorize}?{urlencode(params)}")
 
 

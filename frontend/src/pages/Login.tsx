@@ -1,7 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { api, type Session } from "../api";
 
-export default function Login({ onSignedIn }: { onSignedIn: (s: Session) => void }) {
+export default function Login({
+  onSignedIn,
+  notice,
+}: {
+  onSignedIn: (s: Session) => void;
+  notice?: string;
+}) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -33,6 +39,7 @@ export default function Login({ onSignedIn }: { onSignedIn: (s: Session) => void
         Password
         <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
       </label>
+      {notice && !error && <p className="hint">{notice}</p>}
       {error && (
         <p role="alert" className="error">
           {error}
@@ -41,6 +48,11 @@ export default function Login({ onSignedIn }: { onSignedIn: (s: Session) => void
       <button type="submit" disabled={busy}>
         {busy ? "Signing in…" : "Sign in"}
       </button>
+      <hr />
+      <p className="hint">Or open a chart straight from an EHR, using its own login.</p>
+      <a className="button" href="/api/smart/launch">
+        Open from an EHR (SMART on FHIR)
+      </a>
     </form>
   );
 }

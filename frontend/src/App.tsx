@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { loadSession, saveSession, type Session } from "./api";
+import { loadSession, loadSmartSession, saveSession, saveSmartSession, type Session } from "./api";
 import Audit from "./pages/Audit";
 import Login from "./pages/Login";
 import PatientDetail from "./pages/PatientDetail";
+import SmartChart from "./pages/SmartChart";
 import Patients from "./pages/Patients";
 
 type View = { name: "patients" } | { name: "patient"; id: string } | { name: "audit" };
@@ -12,7 +13,19 @@ function homeFor(role: string | undefined): View {
   return role === "admin" ? { name: "audit" } : { name: "patients" };
 }
 
+// The server sends the browser back with #smart=<id>. Take the id and clear it from the address bar.
+function takeSmartId(): string | null {
+  const id = new URLSearchParams(window.location.hash.slice(1)).get("smart");
+  if (id) {
+    saveSmartSession(id);
+    window.history.replaceState(null, "", window.location.pathname);
+  }
+  return loadSmartSession();
+}
+
 export default function App() {
+  const [smartId, setSmartId] = useState<string | null>(takeSmartId);
+  const [notice, setNotice] = useState("");
   const [session, setSession] = useState<Session | null>(loadSession);
   const [view, setView] = useState<View>(() => homeFor(loadSession()?.role));
 
@@ -27,7 +40,18 @@ export default function App() {
     setSession(null);
   }
 
-  if (!session) return <Login onSignedIn={signIn} />;
+  if (smartId && !session) {
+    return (
+      <SmartChart
+        onDone={(message) => {
+          saveSmartSession(null);
+          setSmartId(null);
+          setNotice(message ?? "");
+        }}
+      />
+    );
+  }
+  if (!session) return <Login onSignedIn={signIn} notice={notice} />;
 
   const isStaff = session.role !== "admin";
   return (

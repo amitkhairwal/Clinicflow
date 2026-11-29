@@ -78,3 +78,35 @@ test("an admin lands on the audit log and has no patient list", async () => {
   expect(await screen.findByRole("heading", { name: "Audit log" })).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Patients" })).not.toBeInTheDocument();
 });
+
+test("the login page offers a SMART launch that goes through the API", () => {
+  render(<Login onSignedIn={() => {}} />);
+  expect(screen.getByRole("link", { name: /SMART on FHIR/ })).toHaveAttribute("href", "/api/smart/launch");
+});
+
+test("coming back from an EHR shows the chart and sends the SMART session header, not a login", async () => {
+  window.location.hash = "#smart=abc123";
+  const chart = {
+    server: "https://ehr.example/fhir",
+    scope: "launch patient/Patient.read",
+    patient: { given: "Sam", family: "Rivera", birth_date: "1985-02-03", gender: "male" },
+    appointments: [],
+  };
+  serve({ "/smart/session": chart });
+  render(<App />);
+
+  expect(await screen.findByRole("heading", { name: "Sam Rivera" })).toBeInTheDocument();
+  const [, init] = (fetch as ReturnType<typeof vi.fn>).mock.calls[0];
+  expect(new Headers(init.headers).get("X-Smart-Session")).toBe("abc123");
+  expect(new Headers(init.headers).has("Authorization")).toBe(false);
+  expect(window.location.hash).toBe(""); // the id is not left in the address bar
+});
+
+test("an expired SMART session returns to the login page with a message", async () => {
+  window.location.hash = "#smart=old";
+  serve({ "/smart/session": { detail: "SMART session missing or expired. Launch again" } }, 401);
+  render(<App />);
+
+  expect(await screen.findByText(/Launch again/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
+});

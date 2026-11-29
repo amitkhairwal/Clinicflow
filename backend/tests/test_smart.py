@@ -6,6 +6,7 @@ from urllib.parse import parse_qs, urlparse
 import httpx
 import pytest
 
+from app.config import settings
 from app.db import Session
 from app.models import SmartSession
 from tests.conftest import raw
@@ -46,8 +47,15 @@ async def test_standalone_launch_sends_the_browser_to_the_ehr_with_pkce(
     assert sent["aud"] == ISS
     assert sent["code_challenge_method"] == "S256"
     assert "launch/patient" in sent["scope"]
-    assert "launch" not in sent  # no launch context in a standalone launch
     assert sent["state"] and sent["code_challenge"]
+
+
+async def test_standalone_launch_sends_the_sandbox_options_string_unless_it_is_switched_off(
+    client: httpx.AsyncClient, smart: FakeSmart, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert query(await client.get("/smart/launch"))["launch"] == "e30"
+    monkeypatch.setattr(settings, "smart_standalone_launch", "")
+    assert "launch" not in query(await client.get("/smart/launch"))
 
 
 async def test_an_ehr_launch_passes_the_launch_context_on(

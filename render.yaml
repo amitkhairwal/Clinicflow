@@ -25,7 +25,12 @@ services:
       - key: FIELD_KEY
         sync: false # a Fernet key, see docs/deploy.md
       - key: DEMO_PASSWORD
-        sync: false # password for the three demo users
+        sync: false # password for the demo users
+      # SMART on FHIR. The browser reaches the API through the web site's /api rewrite.
+      - key: SMART_REDIRECT_URI
+        value: https://clinicflow-web-w37h.onrender.com/api/smart/callback
+      - key: APP_URL
+        value: https://clinicflow-web-w37h.onrender.com
 
   - type: web
     name: clinicflow-web

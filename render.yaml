@@ -1,0 +1,40 @@
+# Render Blueprint. See docs/deploy.md for the steps and what to fill in by hand.
+databases:
+  - name: clinicflow-db
+    plan: free
+    databaseName: clinicflow
+
+services:
+  - type: web
+    name: clinicflow-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: uv sync --frozen --no-dev
+    startCommand: sh start.sh
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: clinicflow-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: FIELD_KEY
+        sync: false # a Fernet key, see docs/deploy.md
+      - key: DEMO_PASSWORD
+        sync: false # password for the three demo users
+
+  - type: web
+    name: clinicflow-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    routes:
+      # The browser calls /api/... on this site, and Render passes it on to the API.
+      - type: rewrite
+        source: /api/*
+        destination: https://clinicflow-api.onrender.com/*

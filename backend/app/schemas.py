@@ -98,3 +98,17 @@ class AuditOut(BaseModel):
     resource_id: str | None
     outcome: str
     ip: str | None
+
+
+class SmartPatient(BaseModel):
+    given: str
+    family: str
+    birth_date: date | None
+    gender: str | None
+
+
+class SmartChart(BaseModel):
+    server: str
+    scope: str
+    patient: SmartPatient
+    appointments: list["AppointmentOut"]

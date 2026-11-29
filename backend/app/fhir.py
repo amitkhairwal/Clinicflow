@@ -127,3 +127,7 @@ def appointment_out(resource: dict[str, Any]) -> AppointmentOut:
 
 def get_fhir(request: Request) -> FhirClient:
     return FhirClient(request.app.state.http)
+
+
+def get_http(request: Request) -> httpx.AsyncClient:
+    return request.app.state.http  # type: ignore[no-any-return]

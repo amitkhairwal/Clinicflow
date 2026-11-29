@@ -15,6 +15,19 @@ class Settings(BaseSettings):
     # Marks the patients this app created, so we can find them again on a shared server.
     mrn_system: str = "https://clinicflow.example/mrn"
 
+    # SMART on FHIR. Only servers on this list may be launched from, comma separated.
+    # Without a list the app would fetch whatever address a launch link names.
+    smart_issuers: str = "https://launch.smarthealthit.org/v/r4/fhir"
+    smart_client_id: str = "clinicflow"
+    # Where the EHR sends the browser back after sign-in. It must be a public address of this API.
+    smart_redirect_uri: str = "http://localhost:8000/smart/callback"
+    # Where the browser goes once the SMART sign-in is done.
+    app_url: str = "http://localhost:5173"
+
+    @property
+    def smart_issuer_list(self) -> list[str]:
+        return [i.strip().rstrip("/") for i in self.smart_issuers.split(",") if i.strip()]
+
     @field_validator("database_url")
     @classmethod
     def use_the_async_driver(cls, url: str) -> str:

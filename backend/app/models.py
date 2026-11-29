@@ -69,3 +69,28 @@ class IntakeNote(Base):
     author_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     body: Mapped[str] = mapped_column(Encrypted)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class SmartPending(Base):
+    """A SMART sign-in that has been started and not yet finished. Used once, then deleted."""
+
+    __tablename__ = "smart_pending"
+
+    state: Mapped[str] = mapped_column(String(64), primary_key=True)
+    verifier: Mapped[str] = mapped_column(String(128))  # the PKCE secret for this attempt
+    iss: Mapped[str] = mapped_column(String(255))
+    token_endpoint: Mapped[str] = mapped_column(String(255))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class SmartSession(Base):
+    """What a finished SMART sign-in leaves behind. The EHR's token stays here, off the browser."""
+
+    __tablename__ = "smart_sessions"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    iss: Mapped[str] = mapped_column(String(255))
+    access_token: Mapped[str] = mapped_column(Encrypted)
+    patient_id: Mapped[str] = mapped_column(String(64))
+    scope: Mapped[str] = mapped_column(Text)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

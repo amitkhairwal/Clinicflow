@@ -16,11 +16,12 @@ import pytest  # noqa: E402
 from sqlalchemy import text  # noqa: E402
 
 from app.db import Base, Session, engine  # noqa: E402
-from app.fhir import FhirClient, get_fhir  # noqa: E402
+from app.fhir import FhirClient, get_fhir, get_http  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import User  # noqa: E402
 from app.security import hash_password  # noqa: E402
 from tests.fake_fhir import FakeFhir  # noqa: E402
+from tests.fake_smart import FakeSmart  # noqa: E402
 
 PASSWORD = "a-long-test-password"
 
@@ -65,6 +66,15 @@ async def sign_in(client: httpx.AsyncClient, email: str) -> dict[str, str]:
     r = await client.post("/auth/login", json={"email": email, "password": PASSWORD})
     assert r.status_code == 200, r.text
     return {"Authorization": f"Bearer {r.json()['access_token']}"}
+
+
+@pytest.fixture
+async def smart(client: httpx.AsyncClient) -> AsyncIterator[FakeSmart]:
+    fake = FakeSmart()
+    http = httpx.AsyncClient(transport=httpx.MockTransport(fake.handle))
+    app.dependency_overrides[get_http] = lambda: http
+    yield fake
+    await http.aclose()
 
 
 @pytest.fixture

@@ -45,7 +45,12 @@ export interface Session {
 export interface SmartChart {
   server: string;
   scope: string;
-  patient: { given: string; family: string; birth_date: string | null; gender: string | null };
+  patient: {
+    given: string;
+    family: string;
+    birth_date: string | null;
+    gender: string | null;
+  };
   appointments: Appointment[];
 }
 
@@ -95,16 +100,25 @@ function messageFrom(body: unknown, fallback: string): string {
   const detail = (body as { detail?: unknown } | null)?.detail;
   if (typeof detail === "string") return detail;
   if (Array.isArray(detail)) {
-    return detail.map((d: { loc?: string[]; msg?: string }) => `${d.loc?.slice(1).join(".")}: ${d.msg}`).join("; ");
+    return detail
+      .map(
+        (d: { loc?: string[]; msg?: string }) =>
+          `${d.loc?.slice(1).join(".")}: ${d.msg}`,
+      )
+      .join("; ");
   }
   return fallback;
 }
 
-export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function request<T>(
+  path: string,
+  init: RequestInit = {},
+): Promise<T> {
   const token = loadSession()?.token;
   const smart = loadSmartSession();
   const headers = new Headers(init.headers);
-  if (smart && path.startsWith("/smart/")) headers.set("X-Smart-Session", smart);
+  if (smart && path.startsWith("/smart/"))
+    headers.set("X-Smart-Session", smart);
   if (init.body) headers.set("Content-Type", "application/json");
   if (token) headers.set("Authorization", `Bearer ${token}`);
 
@@ -115,25 +129,42 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
     throw new ApiError(0, "Cannot reach the server");
   }
   const body = await response.json().catch(() => null);
-  if (!response.ok) throw new ApiError(response.status, messageFrom(body, response.statusText));
+  if (!response.ok)
+    throw new ApiError(response.status, messageFrom(body, response.statusText));
   return body as T;
 }
 
-const post = (body: unknown): RequestInit => ({ method: "POST", body: JSON.stringify(body) });
+const post = (body: unknown): RequestInit => ({
+  method: "POST",
+  body: JSON.stringify(body),
+});
 
 export const api = {
   login: (email: string, password: string) =>
-    request<{ access_token: string; role: Role }>("/auth/login", post({ email, password })),
+    request<{ access_token: string; role: Role }>(
+      "/auth/login",
+      post({ email, password }),
+    ),
   searchPatients: (family: string) =>
-    request<Patient[]>(`/patients${family ? `?family=${encodeURIComponent(family)}` : ""}`),
+    request<Patient[]>(
+      `/patients${family ? `?family=${encodeURIComponent(family)}` : ""}`,
+    ),
   getPatient: (id: string) => request<Patient>(`/patients/${id}`),
-  createPatient: (data: Omit<Patient, "id" | "mrn">) => request<Patient>("/patients", post(data)),
-  appointments: (patientId: string) => request<Appointment[]>(`/appointments?patient_id=${patientId}`),
-  book: (data: { patient_id: string; start: string; end: string; reason?: string }) =>
-    request<Appointment>("/appointments", post(data)),
+  createPatient: (data: Omit<Patient, "id" | "mrn">) =>
+    request<Patient>("/patients", post(data)),
+  appointments: (patientId: string) =>
+    request<Appointment[]>(`/appointments?patient_id=${patientId}`),
+  book: (data: {
+    patient_id: string;
+    start: string;
+    end: string;
+    reason?: string;
+  }) => request<Appointment>("/appointments", post(data)),
   notes: (patientId: string) => request<Note[]>(`/patients/${patientId}/notes`),
-  addNote: (patientId: string, body: string) => request<Note>(`/patients/${patientId}/notes`, post({ body })),
+  addNote: (patientId: string, body: string) =>
+    request<Note>(`/patients/${patientId}/notes`, post({ body })),
   smartChart: () => request<SmartChart>("/smart/session"),
   smartSignOut: () => request<null>("/smart/session", { method: "DELETE" }),
-  audit: (outcome?: string) => request<AuditEntry[]>(`/audit${outcome ? `?outcome=${outcome}` : ""}`),
+  audit: (outcome?: string) =>
+    request<AuditEntry[]>(`/audit${outcome ? `?outcome=${outcome}` : ""}`),
 };

@@ -10,14 +10,20 @@ export default function Audit() {
     api
       .audit(denied ? "denied" : undefined)
       .then(setEntries)
-      .catch((e) => setError(e instanceof Error ? e.message : "Could not load the log"));
+      .catch((e) =>
+        setError(e instanceof Error ? e.message : "Could not load the log"),
+      );
   }, [denied]);
 
   return (
     <>
       <h2>Audit log</h2>
       <label className="inline">
-        <input type="checkbox" checked={denied} onChange={(e) => setDenied(e.target.checked)} />
+        <input
+          type="checkbox"
+          checked={denied}
+          onChange={(e) => setDenied(e.target.checked)}
+        />
         Only denied attempts
       </label>
       {error && (
@@ -42,12 +48,14 @@ export default function Audit() {
               <tr key={e.id} className={e.outcome === "ok" ? "" : "flag"}>
                 <td>{new Date(e.at).toLocaleString()}</td>
                 <td>{e.user_id ?? "-"}</td>
-                <td>{e.action}</td>
+                <td className="mono">{e.action}</td>
                 <td>
                   {e.resource}
                   {e.resource_id ? ` ${e.resource_id}` : ""}
                 </td>
-                <td>{e.outcome}</td>
+                <td>
+                  <span className={`badge ${e.outcome}`}>{e.outcome}</span>
+                </td>
                 <td>{e.ip}</td>
               </tr>
             ))}

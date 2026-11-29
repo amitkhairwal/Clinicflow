@@ -1,13 +1,21 @@
 import { useCallback, useState } from "react";
-import { loadSession, loadSmartSession, saveSession, saveSmartSession, type Session } from "./api";
+import {
+  loadSession,
+  loadSmartSession,
+  saveSession,
+  saveSmartSession,
+  type Session,
+} from "./api";
 import Audit from "./pages/Audit";
 import { useIdleLogout } from "./useIdleLogout";
 import Login from "./pages/Login";
+import Logo from "./Logo";
 import PatientDetail from "./pages/PatientDetail";
 import SmartChart from "./pages/SmartChart";
 import Patients from "./pages/Patients";
 
-type View = { name: "patients" } | { name: "patient"; id: string } | { name: "audit" };
+type View =
+  { name: "patients" } | { name: "patient"; id: string } | { name: "audit" };
 
 // An admin has no patient access, so their home is the audit log.
 function homeFor(role: string | undefined): View {
@@ -50,7 +58,11 @@ export default function App() {
     setSmartId(null);
     setNotice(`Signed out after ${IDLE_MINUTES} minutes without activity.`);
   }, []);
-  useIdleLogout(IDLE_MINUTES, session !== null || smartId !== null, signOutIdle);
+  useIdleLogout(
+    IDLE_MINUTES,
+    session !== null || smartId !== null,
+    signOutIdle,
+  );
 
   if (smartId && !session) {
     return (
@@ -69,20 +81,44 @@ export default function App() {
   return (
     <>
       <header className="bar">
-        <strong>ClinicFlow</strong>
+        <span className="brand" style={{ color: "var(--accent)" }}>
+          <Logo />
+          <span style={{ color: "var(--text)" }}>ClinicFlow</span>
+        </span>
         <nav>
-          {isStaff && <button onClick={() => setView({ name: "patients" })}>Patients</button>}
-          {session.role === "admin" && <button onClick={() => setView({ name: "audit" })}>Audit log</button>}
+          {isStaff && (
+            <button
+              aria-current={view.name !== "audit" ? "page" : undefined}
+              onClick={() => setView({ name: "patients" })}
+            >
+              Patients
+            </button>
+          )}
+          {session.role === "admin" && (
+            <button
+              aria-current={view.name === "audit" ? "page" : undefined}
+              onClick={() => setView({ name: "audit" })}
+            >
+              Audit log
+            </button>
+          )}
         </nav>
         <span className="who">{session.role.replace("_", " ")}</span>
         <button onClick={signOut}>Sign out</button>
       </header>
       <main>
         {view.name === "patients" && isStaff && (
-          <Patients role={session.role} onOpen={(id) => setView({ name: "patient", id })} />
+          <Patients
+            role={session.role}
+            onOpen={(id) => setView({ name: "patient", id })}
+          />
         )}
         {view.name === "patient" && isStaff && (
-          <PatientDetail id={view.id} role={session.role} onBack={() => setView({ name: "patients" })} />
+          <PatientDetail
+            id={view.id}
+            role={session.role}
+            onBack={() => setView({ name: "patients" })}
+          />
         )}
         {view.name === "audit" && session.role === "admin" && <Audit />}
       </main>

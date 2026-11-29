@@ -1,7 +1,9 @@
 import { ApiError, request, saveSession } from "./api";
 
 function reply(status: number, body: unknown) {
-  return vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status }));
+  return vi
+    .fn()
+    .mockResolvedValue(new Response(JSON.stringify(body), { status }));
 }
 
 afterEach(() => {
@@ -23,13 +25,20 @@ test("sends the saved token as a bearer header", async () => {
 
 test("turns a FastAPI error string into the error message", async () => {
   vi.stubGlobal("fetch", reply(403, { detail: "Your role cannot do this" }));
-  await expect(request("/audit")).rejects.toMatchObject({ status: 403, message: "Your role cannot do this" });
+  await expect(request("/audit")).rejects.toMatchObject({
+    status: 403,
+    message: "Your role cannot do this",
+  });
 });
 
 test("turns a validation error list into one readable line", async () => {
-  const detail = [{ loc: ["body", "birth_date"], msg: "birth_date cannot be in the future" }];
+  const detail = [
+    { loc: ["body", "birth_date"], msg: "birth_date cannot be in the future" },
+  ];
   vi.stubGlobal("fetch", reply(422, { detail }));
-  await expect(request("/patients")).rejects.toThrow("birth_date: birth_date cannot be in the future");
+  await expect(request("/patients")).rejects.toThrow(
+    "birth_date: birth_date cannot be in the future",
+  );
 });
 
 test("a network failure becomes an ApiError with status 0", async () => {

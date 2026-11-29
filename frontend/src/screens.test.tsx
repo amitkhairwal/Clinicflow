@@ -5,7 +5,15 @@ import { saveSession, type Role } from "./api";
 import Login from "./pages/Login";
 import PatientDetail from "./pages/PatientDetail";
 
-const PATIENT = { id: "7", mrn: "m1", given: "Asha", family: "Verma", birth_date: "1990-04-12", gender: "female", phone: null };
+const PATIENT = {
+  id: "7",
+  mrn: "m1",
+  given: "Asha",
+  family: "Verma",
+  birth_date: "1990-04-12",
+  gender: "female",
+  phone: null,
+};
 
 // Answers each API path with a canned body. Anything unlisted is an empty list.
 function serve(routes: Record<string, unknown> = {}, status = 200) {
@@ -36,7 +44,9 @@ test("a wrong password shows the server's message and does not sign in", async (
   await userEvent.type(screen.getByLabelText("Password"), "wrong");
   await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
-  expect(await screen.findByRole("alert")).toHaveTextContent("Wrong email or password");
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Wrong email or password",
+  );
   expect(onSignedIn).not.toHaveBeenCalled();
 });
 
@@ -49,7 +59,12 @@ test("a good login hands back the token and role", async () => {
   await userEvent.type(screen.getByLabelText("Password"), "right");
   await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
-  await waitFor(() => expect(onSignedIn).toHaveBeenCalledWith({ token: "tok", role: "clinician" }));
+  await waitFor(() =>
+    expect(onSignedIn).toHaveBeenCalledWith({
+      token: "tok",
+      role: "clinician",
+    }),
+  );
 });
 
 function open(role: Role) {
@@ -59,15 +74,23 @@ function open(role: Role) {
 
 test("front desk can book but sees no clinical notes", async () => {
   open("front_desk");
-  expect(await screen.findByRole("heading", { name: "Asha Verma" })).toBeInTheDocument();
+  expect(
+    await screen.findByRole("heading", { name: "Asha Verma" }),
+  ).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Book" })).toBeInTheDocument();
-  expect(screen.queryByRole("region", { name: "Intake notes" })).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("region", { name: "Intake notes" }),
+  ).not.toBeInTheDocument();
 });
 
 test("a clinician sees notes but cannot book", async () => {
   open("clinician");
-  expect(await screen.findByRole("region", { name: "Intake notes" })).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "Book" })).not.toBeInTheDocument();
+  expect(
+    await screen.findByRole("region", { name: "Intake notes" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Book" }),
+  ).not.toBeInTheDocument();
 });
 
 test("an admin lands on the audit log and has no patient list", async () => {
@@ -75,13 +98,20 @@ test("an admin lands on the audit log and has no patient list", async () => {
   serve();
   render(<App />);
 
-  expect(await screen.findByRole("heading", { name: "Audit log" })).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "Patients" })).not.toBeInTheDocument();
+  expect(
+    await screen.findByRole("heading", { name: "Audit log" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Patients" }),
+  ).not.toBeInTheDocument();
 });
 
 test("the login page offers a SMART launch that goes through the API", () => {
   render(<Login onSignedIn={() => {}} />);
-  expect(screen.getByRole("link", { name: /SMART on FHIR/ })).toHaveAttribute("href", "/api/smart/launch");
+  expect(screen.getByRole("link", { name: /SMART on FHIR/ })).toHaveAttribute(
+    "href",
+    "/api/smart/launch",
+  );
 });
 
 test("coming back from an EHR shows the chart and sends the SMART session header, not a login", async () => {
@@ -89,13 +119,20 @@ test("coming back from an EHR shows the chart and sends the SMART session header
   const chart = {
     server: "https://ehr.example/fhir",
     scope: "launch patient/Patient.read",
-    patient: { given: "Sam", family: "Rivera", birth_date: "1985-02-03", gender: "male" },
+    patient: {
+      given: "Sam",
+      family: "Rivera",
+      birth_date: "1985-02-03",
+      gender: "male",
+    },
     appointments: [],
   };
   serve({ "/smart/session": chart });
   render(<App />);
 
-  expect(await screen.findByRole("heading", { name: "Sam Rivera" })).toBeInTheDocument();
+  expect(
+    await screen.findByRole("heading", { name: "Sam Rivera" }),
+  ).toBeInTheDocument();
   const [, init] = (fetch as ReturnType<typeof vi.fn>).mock.calls[0];
   expect(new Headers(init.headers).get("X-Smart-Session")).toBe("abc123");
   expect(new Headers(init.headers).has("Authorization")).toBe(false);
@@ -104,7 +141,14 @@ test("coming back from an EHR shows the chart and sends the SMART session header
 
 test("an expired SMART session returns to the login page with a message", async () => {
   window.location.hash = "#smart=old";
-  serve({ "/smart/session": { detail: "SMART session missing or expired. Launch again" } }, 401);
+  serve(
+    {
+      "/smart/session": {
+        detail: "SMART session missing or expired. Launch again",
+      },
+    },
+    401,
+  );
   render(<App />);
 
   expect(await screen.findByText(/Launch again/)).toBeInTheDocument();
@@ -119,12 +163,16 @@ describe("signing out when idle", () => {
     saveSession({ token: "t", role: "front_desk" });
     serve();
     render(<App />);
-    expect(screen.getByRole("heading", { name: "Patients" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Patients" }),
+    ).toBeInTheDocument();
 
     await vi.advanceTimersByTimeAsync(14 * 60_000);
     window.dispatchEvent(new Event("keydown")); // still there, so the 15 minutes start again
     await vi.advanceTimersByTimeAsync(14 * 60_000);
-    expect(screen.getByRole("heading", { name: "Patients" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Patients" }),
+    ).toBeInTheDocument();
 
     await vi.advanceTimersByTimeAsync(2 * 60_000);
     expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();

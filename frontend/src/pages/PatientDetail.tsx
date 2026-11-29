@@ -1,11 +1,25 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { api, type Appointment, type Note, type Patient, type Role } from "../api";
+import {
+  api,
+  type Appointment,
+  type Note,
+  type Patient,
+  type Role,
+} from "../api";
 
 function when(iso: string | null) {
   return iso ? new Date(iso).toLocaleString() : "";
 }
 
-export default function PatientDetail({ id, role, onBack }: { id: string; role: Role; onBack: () => void }) {
+export default function PatientDetail({
+  id,
+  role,
+  onBack,
+}: {
+  id: string;
+  role: Role;
+  onBack: () => void;
+}) {
   const [patient, setPatient] = useState<Patient | null>(null);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [notes, setNotes] = useState<Note[]>([]);
@@ -16,12 +30,17 @@ export default function PatientDetail({ id, role, onBack }: { id: string; role: 
   const load = useCallback(async () => {
     try {
       setError("");
-      const [p, a] = await Promise.all([api.getPatient(id), api.appointments(id)]);
+      const [p, a] = await Promise.all([
+        api.getPatient(id),
+        api.appointments(id),
+      ]);
       setPatient(p);
       setAppointments(a);
       if (role === "clinician") setNotes(await api.notes(id));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load this patient");
+      setError(
+        err instanceof Error ? err.message : "Could not load this patient",
+      );
     }
   }, [id, role]);
 
@@ -61,7 +80,7 @@ export default function PatientDetail({ id, role, onBack }: { id: string; role: 
 
   return (
     <>
-      <button className="link" onClick={onBack}>
+      <button className="link back" onClick={onBack}>
         ← All patients
       </button>
       {error && (
@@ -70,10 +89,16 @@ export default function PatientDetail({ id, role, onBack }: { id: string; role: 
         </p>
       )}
       {patient && (
-        <>
-          <h2>
-            {patient.given} {patient.family}
-          </h2>
+        <section className="card">
+          <div className="profile">
+            <span className="avatar big" aria-hidden="true">
+              {patient.given[0]}
+              {patient.family[0]}
+            </span>
+            <h2>
+              {patient.given} {patient.family}
+            </h2>
+          </div>
           <dl>
             <dt>Born</dt>
             <dd>{patient.birth_date}</dd>
@@ -87,38 +112,52 @@ export default function PatientDetail({ id, role, onBack }: { id: string; role: 
               </>
             )}
             <dt>MRN</dt>
-            <dd>{patient.mrn}</dd>
+            <dd className="mono">{patient.mrn}</dd>
           </dl>
-        </>
+        </section>
       )}
 
       <h3>Appointments</h3>
       {appointments.length === 0 ? (
         <p className="hint">None booked.</p>
       ) : (
-        <ul>
+        <ul className="list">
           {appointments.map((a) => (
             <li key={a.id}>
-              {when(a.start)} to {when(a.end)} · {a.status}
+              {when(a.start)} to {when(a.end)}{" "}
+              <span className={`badge ${a.status}`}>{a.status}</span>
               {a.reason ? ` · ${a.reason}` : ""}
             </li>
           ))}
         </ul>
       )}
       {role === "front_desk" && (
-        <form className="card" onSubmit={book}>
-          <h4>Book an appointment</h4>
+        <form className="card form-grid" onSubmit={book}>
+          <h4 className="span2">Book an appointment</h4>
           <label>
             Starts
-            <input type="datetime-local" value={slot.start} onChange={(e) => setSlot({ ...slot, start: e.target.value })} required />
+            <input
+              type="datetime-local"
+              value={slot.start}
+              onChange={(e) => setSlot({ ...slot, start: e.target.value })}
+              required
+            />
           </label>
           <label>
             Ends
-            <input type="datetime-local" value={slot.end} onChange={(e) => setSlot({ ...slot, end: e.target.value })} required />
+            <input
+              type="datetime-local"
+              value={slot.end}
+              onChange={(e) => setSlot({ ...slot, end: e.target.value })}
+              required
+            />
           </label>
           <label>
             Reason
-            <input value={slot.reason} onChange={(e) => setSlot({ ...slot, reason: e.target.value })} />
+            <input
+              value={slot.reason}
+              onChange={(e) => setSlot({ ...slot, reason: e.target.value })}
+            />
           </label>
           <button type="submit">Book</button>
         </form>
@@ -128,7 +167,7 @@ export default function PatientDetail({ id, role, onBack }: { id: string; role: 
         <section aria-label="Intake notes">
           <h3>Intake notes</h3>
           {notes.length === 0 && <p className="hint">No notes yet.</p>}
-          <ul>
+          <ul className="list">
             {notes.map((n) => (
               <li key={n.id}>
                 <span className="hint">{when(n.created_at)}</span>
@@ -140,7 +179,12 @@ export default function PatientDetail({ id, role, onBack }: { id: string; role: 
           <form className="card" onSubmit={addNote}>
             <label>
               New note
-              <textarea value={noteText} onChange={(e) => setNoteText(e.target.value)} required maxLength={4000} />
+              <textarea
+                value={noteText}
+                onChange={(e) => setNoteText(e.target.value)}
+                required
+                maxLength={4000}
+              />
             </label>
             <button type="submit">Save note</button>
           </form>

@@ -7,7 +7,7 @@ from sqlalchemy.types import TypeDecorator
 from app.db import Base
 from app.security import decrypt, encrypt
 
-ROLES = ("admin", "clinician", "front_desk")
+ROLES = ("admin", "clinician", "front_desk", "interface")
 
 
 def now() -> datetime:
@@ -94,3 +94,14 @@ class SmartSession(Base):
     patient_id: Mapped[str] = mapped_column(String(64))
     scope: Mapped[str] = mapped_column(Text)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class Hl7Message(Base):
+    """Message control ids already handled, so a message sent twice is applied once."""
+
+    __tablename__ = "hl7_messages"
+
+    control_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    event: Mapped[str] = mapped_column(String(8))
+    patient_id: Mapped[str] = mapped_column(String(64))
+    received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

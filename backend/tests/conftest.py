@@ -51,6 +51,7 @@ async def client(fhir: FakeFhir) -> AsyncIterator[httpx.AsyncClient]:
             ("admin@t.test", "admin"),
             ("doctor@t.test", "clinician"),
             ("desk@t.test", "front_desk"),
+            ("interface@t.test", "interface"),
         ]:
             session.add(User(email=email, password_hash=hash_password(PASSWORD), role=role))
         await session.commit()
@@ -85,6 +86,11 @@ async def desk(client: httpx.AsyncClient) -> dict[str, str]:
 @pytest.fixture
 async def doctor(client: httpx.AsyncClient) -> dict[str, str]:
     return await sign_in(client, "doctor@t.test")
+
+
+@pytest.fixture
+async def interface(client: httpx.AsyncClient) -> dict[str, str]:
+    return await sign_in(client, "interface@t.test")
 
 
 @pytest.fixture

@@ -5,7 +5,7 @@ import httpx
 from fastapi import FastAPI
 
 from app.db import create_tables
-from app.routers import appointments, audit_log, auth, notes, patients, smart
+from app.routers import appointments, audit_log, auth, hl7, notes, patients, smart
 
 
 @asynccontextmanager
@@ -34,6 +34,7 @@ for router in (
     notes.router,
     audit_log.router,
     smart.router,
+    hl7.router,
 ):
     app.include_router(router)
 

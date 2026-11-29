@@ -1,12 +1,14 @@
 """A small client for the parts of FHIR R4 this app uses: Patient and Appointment."""
 
 import uuid
+from datetime import date
 from typing import Any
 
 import httpx
 from fastapi import HTTPException, Request
 
 from app.config import settings
+from app.hl7adt import Adt
 from app.schemas import AppointmentIn, AppointmentOut, PatientIn, PatientOut
 
 JSON = "application/fhir+json"
@@ -37,13 +39,9 @@ class FhirClient:
     # patients
 
     async def create_patient(self, data: PatientIn) -> PatientOut:
-        resource = {
-            "resourceType": "Patient",
-            "identifier": [{"system": settings.mrn_system, "value": uuid.uuid4().hex[:12]}],
-            "name": [{"family": data.family, "given": [data.given]}],
-            "gender": data.gender,
-            "birthDate": data.birth_date.isoformat(),
-        }
+        resource = patient_resource(
+            uuid.uuid4().hex[:12], data.given, data.family, data.birth_date, data.gender
+        )
         made = await self._call("POST", "/Patient", json=resource, headers={"Content-Type": JSON})
         return patient_out(made)
 
@@ -58,6 +56,50 @@ class FhirClient:
             params["family"] = family
         bundle = await self._call("GET", "/Patient", params=params)
         return [patient_out(e["resource"]) for e in bundle.get("entry", [])]
+
+    async def upsert_patient(self, adt: Adt) -> tuple[PatientOut, bool]:
+        """Create the patient, or update the one that already has this MRN. True if created."""
+        resource = patient_resource(adt.mrn, adt.given, adt.family, adt.birth_date, adt.gender)
+        key = f"{settings.mrn_system}|{adt.mrn}"
+        found = await self._call("GET", "/Patient", params={"identifier": key, "_count": "1"})
+        if found.get("entry"):
+            existing = found["entry"][0]["resource"]["id"]
+            resource["id"] = existing
+            updated = await self._call(
+                "PUT", f"/Patient/{existing}", json=resource, headers={"Content-Type": JSON}
+            )
+            return patient_out(updated), False
+        # If-None-Exist: two copies of one message arriving together still make one patient.
+        made = await self._call(
+            "POST",
+            "/Patient",
+            json=resource,
+            headers={"Content-Type": JSON, "If-None-Exist": f"identifier={key}"},
+        )
+        return patient_out(made), True
+
+    async def ensure_encounter(self, patient_id: str, adt: Adt) -> bool:
+        """Record the visit unless one with this visit number is already there. True if created."""
+        if adt.visit_number:
+            key = f"{settings.visit_system}|{adt.visit_number}"
+            found = await self._call("GET", "/Encounter", params={"identifier": key, "_count": "1"})
+            if found.get("entry"):
+                return False
+        resource: dict[str, Any] = {
+            "resourceType": "Encounter",
+            "status": "in-progress",
+            "class": {
+                "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+                "code": adt.visit_class,
+            },
+            "subject": {"reference": f"Patient/{patient_id}"},
+        }
+        if adt.visit_number:
+            resource["identifier"] = [{"system": settings.visit_system, "value": adt.visit_number}]
+        if adt.started:
+            resource["period"] = {"start": adt.started.isoformat()}
+        await self._call("POST", "/Encounter", json=resource, headers={"Content-Type": JSON})
+        return True
 
     # appointments
 
@@ -86,6 +128,16 @@ class FhirClient:
             "GET", "/Appointment", params={"patient": patient_id, "_count": "50"}
         )
         return [appointment_out(e["resource"]) for e in bundle.get("entry", [])]
+
+
+def patient_resource(mrn: str, given: str, family: str, birth: date, gender: str) -> dict[str, Any]:
+    return {
+        "resourceType": "Patient",
+        "identifier": [{"system": settings.mrn_system, "value": mrn}],
+        "name": [{"family": family, "given": [given] if given else []}],
+        "gender": gender,
+        "birthDate": birth.isoformat(),
+    }
 
 
 def patient_out(resource: dict[str, Any]) -> PatientOut:

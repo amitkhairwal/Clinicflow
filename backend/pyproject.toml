@@ -15,6 +15,7 @@ dependencies = [
     "cryptography>=43",
     "pydantic-settings>=2.4",
     "email-validator>=2.2",
+    "hl7>=0.4.5",
 ]
 
 [dependency-groups]
@@ -33,3 +34,7 @@ select = ["E", "F", "I", "B", "UP", "ASYNC"]
 strict = true
 plugins = ["pydantic.mypy"]
 files = ["app"]
+
+[[tool.mypy.overrides]]
+module = "hl7"
+ignore_missing_imports = true

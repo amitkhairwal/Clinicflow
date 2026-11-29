@@ -4,7 +4,7 @@ from typing import Literal, Self
 from pydantic import BaseModel, EmailStr, Field, model_validator
 
 Gender = Literal["male", "female", "other", "unknown"]
-Role = Literal["admin", "clinician", "front_desk"]
+Role = Literal["admin", "clinician", "front_desk", "interface"]
 
 
 class Login(BaseModel):

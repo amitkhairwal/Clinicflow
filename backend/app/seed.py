@@ -17,6 +17,7 @@ DEMO = [
     ("admin@clinic.test", "admin"),
     ("doctor@clinic.test", "clinician"),
     ("desk@clinic.test", "front_desk"),
+    ("interface@clinic.test", "interface"),
 ]
 LOCAL_PASSWORD = "demo-password-1"
 

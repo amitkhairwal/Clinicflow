@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     fhir_base: str = "https://hapi.fhir.org/baseR4"
     # Marks the patients this app created, so we can find them again on a shared server.
     mrn_system: str = "https://clinicflow.example/mrn"
+    visit_system: str = "https://clinicflow.example/visit"
 
     # SMART on FHIR. Only servers on this list may be launched from, comma separated.
     # Without a list the app would fetch whatever address a launch link names.
